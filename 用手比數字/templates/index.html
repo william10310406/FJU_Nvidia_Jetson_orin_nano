@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔢 手勢數字識別</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        h1 {
+            font-size: 3rem;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .video-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        
+        #videoStream {
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+        }
+        
+        .detection-display {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            min-height: 250px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .current-number {
+            font-size: 10rem;
+            margin: 20px 0;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            animation: scaleIn 0.3s ease-out;
+        }
+        
+        @keyframes scaleIn {
+            0% {
+                transform: scale(0);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .detection-label {
+            font-size: 1.5rem;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+        
+        .confidence {
+            font-size: 1.2rem;
+            opacity: 0.7;
+            margin-top: 10px;
+        }
+        
+        .history-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        
+        .history-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .history-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .history-item {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 20px 25px;
+            font-size: 3rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        
+        .instructions h3 {
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+            text-align: center;
+        }
+        
+        .gesture-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .gesture-item {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .gesture-emoji {
+            font-size: 3rem;
+            margin-bottom: 5px;
+        }
+        
+        .gesture-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .no-detection {
+            opacity: 0.5;
+            font-size: 1.5rem;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #4ade80;
+            margin-left: 10px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+        
+        /* 響應式設計 */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .current-number {
+                font-size: 6rem;
+            }
+            
+            .gesture-grid {
+                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>🔢 手勢數字識別</h1>
+    <div class="subtitle">
+        用手勢比出 0-9 和點讚 
+        <span class="status-indicator"></span>
+    </div>
+    
+    <div class="container">
+        <!-- 視頻流 -->
+        <div class="video-section">
+            <img id="videoStream" src="{{ url_for('video_feed') }}" alt="視頻流">
+        </div>
+        
+        <!-- 當前識別 -->
+        <div class="detection-display">
+            <div class="detection-label">當前識別</div>
+            <div id="currentNumber" class="current-number">?</div>
+            <div id="confidence" class="confidence"></div>
+        </div>
+        
+        <!-- 歷史記錄 -->
+        <div class="history-section">
+            <div class="history-title">📋 識別歷史</div>
+            <div id="historyList" class="history-list">
+                <div class="no-detection">尚無識別記錄</div>
+            </div>
+        </div>
+        
+        <!-- 手勢說明 -->
+        <div class="instructions">
+            <h3>📖 支援的手勢</h3>
+            <div class="gesture-grid">
+                <div class="gesture-item">
+                    <div class="gesture-emoji">0️⃣</div>
+                    <div class="gesture-label">握拳</div>
+                </div>
+                <div class="gesture-item">
+                    <div class="gesture-emoji">1️⃣</div>
+                    <div class="gesture-label">食指</div>
+                </div>
+                <div class="gesture-item">
+                    <div class="gesture-emoji">2️⃣</div>
+                    <div class="gesture-label">食+中</div>
+                </div>
+                <div class="gesture-item">
+                    <div class="gesture-emoji">3️⃣</div>
+                    <div class="gesture-label">食+中+無</div>
+                </div>
+                <div class="gesture-item">
+                    <div class="gesture-emoji">4️⃣</div>
+                    <div class="gesture-label">四指</div>
+                </div>
+                <div class="gesture-item">
+                    <div class="gesture-emoji">5️⃣</div>
+                    <div class="gesture-label">五指全伸</div>
+                </div>
+                <div class="gesture-item">
+                    <div class="gesture-emoji">6️⃣</div>
+                    <div class="gesture-label">拇指+小指</div>
+                </div>
+                <div class="gesture-item">
+                    <div class="gesture-emoji">7️⃣</div>
+                    <div class="gesture-label">拇指+食指</div>
+                </div>
+                <div class="gesture-item">
+                    <div class="gesture-emoji">8️⃣</div>
+                    <div class="gesture-label">拇+食+中</div>
+                </div>
+                <div class="gesture-item">
+                    <div class="gesture-emoji">9️⃣</div>
+                    <div class="gesture-label">拇+食+中+無</div>
+                </div>
+                <div class="gesture-item">
+                    <div class="gesture-emoji">👍</div>
+                    <div class="gesture-label">點讚</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const socket = io();
+        let detectionHistory = [];
+        const MAX_HISTORY = 20;
+        
+        // 接收識別結果
+        socket.on('number_detected', function(data) {
+            console.log('檢測到:', data);
+            
+            // 更新當前顯示
+            const currentNumber = document.getElementById('currentNumber');
+            currentNumber.textContent = data.emoji;
+            currentNumber.style.animation = 'none';
+            setTimeout(() => {
+                currentNumber.style.animation = 'scaleIn 0.3s ease-out';
+            }, 10);
+            
+            // 更新置信度
+            document.getElementById('confidence').textContent = 
+                `置信度: ${data.confidence}%`;
+            
+            // 添加到歷史
+            detectionHistory.unshift({
+                emoji: data.emoji,
+                number: data.number,
+                time: new Date()
+            });
+            
+            // 限制歷史長度
+            if (detectionHistory.length > MAX_HISTORY) {
+                detectionHistory = detectionHistory.slice(0, MAX_HISTORY);
+            }
+            
+            updateHistory();
+        });
+        
+        // 更新歷史顯示
+        function updateHistory() {
+            const historyList = document.getElementById('historyList');
+            
+            if (detectionHistory.length === 0) {
+                historyList.innerHTML = '<div class="no-detection">尚無識別記錄</div>';
+                return;
+            }
+            
+            historyList.innerHTML = detectionHistory.map(item => 
+                `<div class="history-item">${item.emoji}</div>`
+            ).join('');
+        }
+        
+        // 清除歷史（可選）
+        function clearHistory() {
+            detectionHistory = [];
+            updateHistory();
+            document.getElementById('currentNumber').textContent = '?';
+            document.getElementById('confidence').textContent = '';
+        }
+        
+        // 連接狀態
+        socket.on('connect', function() {
+            console.log('已連接到服務器');
+        });
+        
+        socket.on('disconnect', function() {
+            console.log('已斷開連接');
+        });
+    </script>
+</body>
+</html>
+

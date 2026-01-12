@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 剪刀石頭布遊戲</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        h1 {
+            font-size: 3rem;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .score-board {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        
+        .score-item {
+            text-align: center;
+        }
+        
+        .score-label {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+        
+        .score-value {
+            font-size: 3rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .video-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        
+        #videoStream {
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+        }
+        
+        .game-info {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .status-text {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        
+        .choices {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin: 20px 0;
+            font-size: 1.5rem;
+        }
+        
+        .choice-item {
+            text-align: center;
+        }
+        
+        .choice-emoji {
+            font-size: 4rem;
+            margin-bottom: 10px;
+        }
+        
+        .result-text {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .result-win {
+            color: #4ade80;
+        }
+        
+        .result-lose {
+            color: #f87171;
+        }
+        
+        .result-draw {
+            color: #fbbf24;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+            font-weight: bold;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .countdown {
+            font-size: 5rem;
+            font-weight: bold;
+            color: #fbbf24;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            animation: pulse 0.5s ease-in-out;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        
+        .instructions h3 {
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+        
+        .instructions ul {
+            list-style: none;
+            font-size: 1.1rem;
+            line-height: 1.8;
+        }
+        
+        .instructions li {
+            padding: 5px 0;
+        }
+        
+        .round-info {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎮 剪刀石頭布遊戲</h1>
+    
+    <div class="container">
+        <!-- 計分板 -->
+        <div class="score-board">
+            <div class="score-item">
+                <div class="score-label">👤 玩家</div>
+                <div class="score-value" id="playerScore">0</div>
+            </div>
+            <div class="score-item">
+                <div class="score-label">回合</div>
+                <div class="score-value" id="roundNumber">0</div>
+            </div>
+            <div class="score-item">
+                <div class="score-label">🤖 電腦</div>
+                <div class="score-value" id="computerScore">0</div>
+            </div>
+        </div>
+        
+        <!-- 視頻流 -->
+        <div class="video-section">
+            <img id="videoStream" src="{{ url_for('video_feed') }}" alt="視頻流">
+        </div>
+        
+        <!-- 遊戲信息 -->
+        <div class="game-info">
+            <div id="gameStatus">
+                <div class="status-text">準備好了嗎？</div>
+                <button id="startBtn" onclick="startGame()">開始遊戲</button>
+            </div>
+        </div>
+        
+        <!-- 遊戲說明 -->
+        <div class="instructions">
+            <h3>📖 遊戲說明</h3>
+            <ul>
+                <li>👊 <strong>石頭</strong>：握拳（所有手指彎曲）</li>
+                <li>✌️ <strong>剪刀</strong>：伸出食指和中指</li>
+                <li>✋ <strong>布</strong>：五指全伸</li>
+                <li>⏱️ 倒數結束後，請在3秒內出拳</li>
+                <li>🎯 石頭剋剪刀，剪刀剋布，布剋石頭</li>
+            </ul>
+        </div>
+    </div>
+    
+    <script>
+        const socket = io();
+        let currentStatus = 'waiting';
+        
+        // 手勢對應的emoji
+        const gestureEmojis = {
+            0: '👊',
+            2: '✌️',
+            5: '✋'
+        };
+        
+        const gestureNames = {
+            0: '石頭',
+            2: '剪刀',
+            5: '布'
+        };
+        
+        // 開始遊戲
+        function startGame() {
+            socket.emit('start_game');
+            document.getElementById('startBtn').disabled = true;
+        }
+        
+        // 接收遊戲狀態更新
+        socket.on('game_status', function(data) {
+            currentStatus = data.status;
+            updateUI(data);
+        });
+        
+        // 接收玩家選擇
+        socket.on('player_choice', function(data) {
+            console.log('玩家選擇:', data.name);
+        });
+        
+        // 更新UI
+        function updateUI(data) {
+            const gameStatus = document.getElementById('gameStatus');
+            const playerScore = document.getElementById('playerScore');
+            const computerScore = document.getElementById('computerScore');
+            const roundNumber = document.getElementById('roundNumber');
+            
+            // 更新分數
+            playerScore.textContent = data.player_score;
+            computerScore.textContent = data.computer_score;
+            roundNumber.textContent = data.round;
+            
+            // 根據狀態更新顯示
+            if (data.status === 'countdown') {
+                gameStatus.innerHTML = `
+                    <div class="countdown">${data.countdown}</div>
+                    <div class="status-text">準備出拳...</div>
+                `;
+            } else if (data.status === 'detecting') {
+                let content = `
+                    <div class="status-text">👊 出拳！</div>
+                `;
+                if (data.player_choice !== null) {
+                    content += `
+                        <div class="choice-emoji">${gestureEmojis[data.player_choice]}</div>
+                        <div>你的選擇：${gestureNames[data.player_choice]}</div>
+                    `;
+                }
+                gameStatus.innerHTML = content;
+            } else if (data.status === 'result') {
+                let resultClass = '';
+                if (data.result === '玩家勝利') {
+                    resultClass = 'result-win';
+                } else if (data.result === '電腦勝利') {
+                    resultClass = 'result-lose';
+                } else if (data.result === '平手') {
+                    resultClass = 'result-draw';
+                }
+                
+                let content = `
+                    <div class="round-info">第 ${data.round} 回合</div>
+                `;
+                
+                if (data.player_choice !== null && data.computer_choice !== null) {
+                    content += `
+                        <div class="choices">
+                            <div class="choice-item">
+                                <div class="choice-emoji">${gestureEmojis[data.player_choice]}</div>
+                                <div>你：${gestureNames[data.player_choice]}</div>
+                            </div>
+                            <div style="font-size: 3rem; display: flex; align-items: center;">VS</div>
+                            <div class="choice-item">
+                                <div class="choice-emoji">${gestureEmojis[data.computer_choice]}</div>
+                                <div>電腦：${gestureNames[data.computer_choice]}</div>
+                            </div>
+                        </div>
+                        <div class="result-text ${resultClass}">${data.result}！</div>
+                    `;
+                } else {
+                    content += `<div class="status-text">${data.result}</div>`;
+                }
+                
+                content += `<button id="startBtn" onclick="startGame()">再玩一次</button>`;
+                gameStatus.innerHTML = content;
+            } else {
+                gameStatus.innerHTML = `
+                    <div class="status-text">準備好了嗎？</div>
+                    <button id="startBtn" onclick="startGame()">開始遊戲</button>
+                `;
+            }
+        }
+        
+        // 連接狀態
+        socket.on('connect', function() {
+            console.log('已連接到服務器');
+        });
+        
+        socket.on('disconnect', function() {
+            console.log('已斷開連接');
+        });
+    </script>
+</body>
+</html>
+
