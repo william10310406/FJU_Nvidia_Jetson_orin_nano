@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>語音測試對比</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        .test-box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px;
+            background: #4CAF50;
+            color: white;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .bad {
+            background: #f44336;
+        }
+        .bad:hover {
+            background: #da190b;
+        }
+        h2 {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎤 語音測試對比</h1>
+    
+    <div class="test-box">
+        <h2>✅ 好聽的真人語音（測試文件）</h2>
+        <p>這是 Edge TTS 生成的高質量語音</p>
+        <audio id="goodAudio" src="/static/test_speech.mp3" controls></audio>
+        <br><br>
+        <button onclick="document.getElementById('goodAudio').play()">
+            🔊 播放好聽的語音
+        </button>
+    </div>
+    
+    <div class="test-box">
+        <h2>🤖 網頁實際生成的語音</h2>
+        <p>這是剛才對話生成的語音</p>
+        <audio id="newAudio" src="/static/tts/speech_1768285935918.mp3" controls></audio>
+        <br><br>
+        <button onclick="document.getElementById('newAudio').play()">
+            🔊 播放實際語音
+        </button>
+    </div>
+    
+    <div class="test-box">
+        <h2>❌ 難聽的瀏覽器語音（舊方法）</h2>
+        <p>這是瀏覽器自帶的 TTS，質量差</p>
+        <button class="bad" onclick="testBrowserTTS()">
+            🔊 播放難聽的語音
+        </button>
+    </div>
+    
+    <script>
+        function testBrowserTTS() {
+            const text = "你好！我是小艾，你的AI助手。這是真人級的語音測試。";
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'zh-TW';
+            window.speechSynthesis.speak(utterance);
+        }
+    </script>
+</body>
+</html>
+

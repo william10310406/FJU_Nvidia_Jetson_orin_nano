@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# TTS 生成的音频文件（不上传）
+static/tts/*.mp3
+static/tts/*.wav
+
+# 测试文件
+test_speech.mp3
+test_*.mp3
+
+# API Keys（重要！不要上传）
+.env
+*.key
+config.json
+
+# 日志
+*.log
+
+# 操作系统
+.DS_Store
+Thumbs.db
+

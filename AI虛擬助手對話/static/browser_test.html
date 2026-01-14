@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>瀏覽器音頻測試</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-box {
+            background: white;
+            padding: 25px;
+            margin: 20px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        h2 {
+            color: #666;
+            margin-top: 0;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            margin: 10px 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            background: #4CAF50;
+            color: white;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button.method2 {
+            background: #2196F3;
+        }
+        button.method2:hover {
+            background: #0b7dda;
+        }
+        button.method3 {
+            background: #ff9800;
+        }
+        button.method3:hover {
+            background: #e68900;
+        }
+        audio {
+            width: 100%;
+            margin: 15px 0;
+        }
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #2196F3;
+        }
+        .browser-info {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #ffc107;
+        }
+        code {
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+        .log {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎧 瀏覽器音頻測試</h1>
+    
+    <div class="browser-info">
+        <strong>你的瀏覽器：</strong> <span id="browserInfo"></span><br>
+        <strong>操作系統：</strong> <span id="osInfo"></span>
+    </div>
+    
+    <div class="test-box">
+        <h2>方法 1：HTML5 Audio 標籤（最簡單）</h2>
+        <div class="info">
+            這是最基本的播放方式，瀏覽器自帶控制器
+        </div>
+        <audio controls>
+            <source src="../tts/speech_1768286276452.mp3" type="audio/mpeg">
+            您的瀏覽器不支持音頻播放
+        </audio>
+    </div>
+    
+    <div class="test-box">
+        <h2>方法 2：JavaScript Audio 對象（我們目前用的）</h2>
+        <div class="info">
+            這是網頁應用程序使用的方式
+        </div>
+        <button class="method2" onclick="playMethod2()">🔊 播放（方法2）</button>
+        <div class="log" id="log2"></div>
+    </div>
+    
+    <div class="test-box">
+        <h2>方法 3：Web Audio API（高級）</h2>
+        <div class="info">
+            最強大的音頻處理方式，可以控制所有參數
+        </div>
+        <button class="method3" onclick="playMethod3()">🔊 播放（方法3）</button>
+        <div class="log" id="log3"></div>
+    </div>
+    
+    <div class="test-box">
+        <h2>方法 4：直接下載文件測試</h2>
+        <div class="info">
+            下載文件用本地播放器測試，這樣可以排除瀏覽器因素
+        </div>
+        <a href="../tts/speech_1768286276452.mp3" download="test_voice.mp3">
+            <button>📥 下載測試文件</button>
+        </a>
+    </div>
+    
+    <script>
+        // 顯示瀏覽器信息
+        document.getElementById('browserInfo').textContent = navigator.userAgent.match(/(Chrome|Firefox|Safari|Edge|Opera)\/[\d.]+/)?.[0] || '未知';
+        document.getElementById('osInfo').textContent = navigator.platform;
+        
+        // 方法2：標準 Audio 對象
+        function playMethod2() {
+            const log = document.getElementById('log2');
+            log.innerHTML = '';
+            
+            function addLog(msg) {
+                log.innerHTML += msg + '<br>';
+            }
+            
+            addLog('🎵 創建 Audio 對象...');
+            const audio = new Audio();
+            audio.src = '../tts/speech_1768286276452.mp3?t=' + Date.now();
+            
+            audio.onloadstart = () => addLog('⏳ 開始加載...');
+            audio.onloadedmetadata = () => addLog('✅ 元數據已加載，時長: ' + audio.duration.toFixed(2) + ' 秒');
+            audio.oncanplay = () => addLog('✅ 可以播放了');
+            audio.onplay = () => addLog('▶️ 開始播放');
+            audio.onended = () => addLog('⏹️ 播放完成');
+            audio.onerror = (e) => addLog('❌ 錯誤: ' + (audio.error ? audio.error.message : '未知'));
+            
+            addLog('🔊 開始播放...');
+            audio.play().catch(err => addLog('❌ 播放失敗: ' + err.message));
+        }
+        
+        // 方法3：Web Audio API
+        let audioContext = null;
+        function playMethod3() {
+            const log = document.getElementById('log3');
+            log.innerHTML = '';
+            
+            function addLog(msg) {
+                log.innerHTML += msg + '<br>';
+            }
+            
+            addLog('🎵 使用 Web Audio API...');
+            
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                addLog('✅ AudioContext 已創建，採樣率: ' + audioContext.sampleRate + ' Hz');
+            }
+            
+            addLog('⏳ 獲取音頻文件...');
+            fetch('../tts/speech_1768286276452.mp3?t=' + Date.now())
+                .then(response => {
+                    addLog('✅ 文件已下載，大小: ' + (response.headers.get('content-length') / 1024).toFixed(1) + ' KB');
+                    return response.arrayBuffer();
+                })
+                .then(arrayBuffer => {
+                    addLog('⏳ 解碼音頻數據...');
+                    return audioContext.decodeAudioData(arrayBuffer);
+                })
+                .then(audioBuffer => {
+                    addLog('✅ 解碼成功！');
+                    addLog('   時長: ' + audioBuffer.duration.toFixed(2) + ' 秒');
+                    addLog('   採樣率: ' + audioBuffer.sampleRate + ' Hz');
+                    addLog('   聲道數: ' + audioBuffer.numberOfChannels);
+                    
+                    const source = audioContext.createBufferSource();
+                    source.buffer = audioBuffer;
+                    source.connect(audioContext.destination);
+                    
+                    source.onended = () => addLog('⏹️ 播放完成');
+                    
+                    addLog('▶️ 開始播放...');
+                    source.start(0);
+                })
+                .catch(err => {
+                    addLog('❌ 錯誤: ' + err.message);
+                });
+        }
+    </script>
+</body>
+</html>
+
